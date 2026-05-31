@@ -1,0 +1,23 @@
+ps5debug_client/          # pure Python, no Ghidra dependency
+    __init__.py
+    transport.py          # Layer 1 - connection, bit-swap, packets
+    commands/
+        __init__.py
+        info.py           # CMD_FW_VERSION, CMD_BRANDING etc
+        process.py        # read, write, maps, scan etc
+        debug.py          # attach, breakpoints, registers etc
+        kernel.py         # kern_base, kern_read, kern_write
+        console.py        # notify, print, reboot etc
+    models.py             # typed dataclasses for all responses
+    protocol.py           # constants, magic values, enums
+
+ghidra_plugin/            # Java plugin — embeds the Python client
+    PS5DebugPlugin.java   # registers panels, menus, toolbar
+    panels/
+        ProcessListPanel.java
+        MemoryViewPanel.java
+        BreakpointPanel.java
+        RegisterPanel.java
+        KernelPanel.java
+    bridge/
+        PS5DebugBridge.java   # spawns Python client as subprocess, speaks JSON
