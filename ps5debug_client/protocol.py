@@ -1,7 +1,7 @@
 from enum import IntEnum
 
 
-PACKET_MAGIC = 0xFFAABBCC
+PACKET_MAGIC        = 0xFFAABBCC
 
 CMD_NOP             = 0xBD000000
 CMD_VERSION         = 0xBD000100

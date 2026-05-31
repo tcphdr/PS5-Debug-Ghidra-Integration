@@ -1,6 +1,4 @@
-import socket
-import struct
-import threading
+import socket, struct, threading
 from dataclasses import dataclass
 from enum import IntEnum
 from typing import Optional
