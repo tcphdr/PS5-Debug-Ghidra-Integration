@@ -43,6 +43,7 @@ class Transport:
             return
         s = socket.create_connection((self.host, self.port), self.timeout)
         s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 0)
         s.settimeout(self.timeout)
         self._sock = s
 
@@ -75,7 +76,8 @@ class Transport:
         view = memoryview(buf)
         received = 0
         while received < n:
-            chunk = self._sock.recv_into(view[received:], n - received)
+            chunk = self._sock.recv_into(view[received:], n - received,
+                                         socket.MSG_WAITALL)
             if chunk == 0:
                 raise PS5DebugError("connection closed during recv")
             received += chunk
@@ -84,7 +86,9 @@ class Transport:
     def send_command(self, packet: Packet) -> None:
         with self._lock:
             header = PACKET_HEADER.pack(PACKET_MAGIC, packet.cmd, len(packet.data))
-            self._send_all(header + packet.data)
+            raw = header + packet.data
+            #print(f"DEBUG sending {len(raw)} bytes: {raw.hex()}")
+            self._send_all(raw)
 
     def recv_status(self) -> Status:
         raw = self._recv_exact(4)

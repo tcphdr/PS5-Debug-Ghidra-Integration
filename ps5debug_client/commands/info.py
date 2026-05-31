@@ -1,7 +1,7 @@
 import struct
 from ..transport import Transport, Packet
 from ..protocol import (
-    CMD_NOP, CMD_VERSION, CMD_FW_VERSION,
+    CMD_VERSION, CMD_FW_VERSION,
     CMD_BRANDING, CMD_PLATFORM_ID, CMD_PROC_NOP,
 )
 
@@ -19,8 +19,7 @@ def version(t: Transport) -> str:
 
 def fw_version(t: Transport) -> int:
     t.send_command(Packet(CMD_FW_VERSION))
-    raw = t.recv_bytes(2)
-    return struct.unpack("<H", raw)[0]
+    return struct.unpack("<H", t.recv_bytes(2))[0]
 
 
 def branding(t: Transport) -> str:
@@ -31,5 +30,4 @@ def branding(t: Transport) -> str:
 
 def platform_id(t: Transport) -> int:
     t.send_command(Packet(CMD_PLATFORM_ID))
-    raw = t.recv_bytes(2)
-    return struct.unpack("<H", raw)[0]
+    return struct.unpack("<H", t.recv_bytes(2))[0]
