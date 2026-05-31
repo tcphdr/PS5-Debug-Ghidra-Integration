@@ -3,32 +3,28 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Optional
 
-
 PACKET_MAGIC  = 0xFFAABBCC
 PACKET_HEADER = struct.Struct("<III")  # magic, cmd, datalen
-
 
 class PS5DebugError(Exception):
     pass
 
-
 class Status(IntEnum):
-    SUCCESS    = 0x40000000
-    ERROR      = 0x80000000
-    DATA_NULL  = 0xC0000000
-    ALREADY_DB = 0x20000000
-
+    SUCCESS    = 0x80000000
+    ERROR      = 0xF0000001
+    TOO_MUCH   = 0xF0000002
+    DATA_NULL  = 0xF0000003
+    ALREADY_DB = 0xF0000004
+    INVALID_IDX= 0xF0000005
 
 def bitswap32(x: int) -> int:
     x &= 0xFFFFFFFF
     return ((x << 1) & 0xAAAAAAAA) | ((x >> 1) & 0x55555555)
 
-
 @dataclass
 class Packet:
     cmd:     int
     data:    bytes = b""
-
 
 class Transport:
     def __init__(self, host: str, port: int = 744, timeout: float = 10.0):
@@ -110,7 +106,14 @@ class Transport:
     def recv_bytes(self, n: int) -> bytes:
         return self._recv_exact(n)
 
+    def send_fresh(self, packet: Packet) -> None:
+        self.disconnect()
+        self.connect()
+        self.send_command(packet)
+
     def transact(self, packet: Packet) -> Status:
+        self.disconnect()
+        self.connect()
         self.send_command(packet)
         status = self.recv_status()
         if status == Status.ERROR:

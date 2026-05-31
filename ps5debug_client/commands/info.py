@@ -6,28 +6,28 @@ from ..protocol import (
 )
 
 
-def nop(t: Transport) -> None:
-    t.send_command(Packet(CMD_PROC_NOP))
-    t.recv_status()
-
-
-def version(t: Transport) -> str:
-    t.send_command(Packet(CMD_VERSION))
+def branding(t: Transport) -> str:
+    t.send_fresh(Packet(CMD_BRANDING))
     length = t.recv_u32()
     return t.recv_bytes(length).decode("utf-8", errors="replace")
 
 
 def fw_version(t: Transport) -> int:
-    t.send_command(Packet(CMD_FW_VERSION))
+    t.send_fresh(Packet(CMD_FW_VERSION))
     return struct.unpack("<H", t.recv_bytes(2))[0]
 
 
-def branding(t: Transport) -> str:
-    t.send_command(Packet(CMD_BRANDING))
+def platform_id(t: Transport) -> int:
+    t.send_fresh(Packet(CMD_PLATFORM_ID))
+    return struct.unpack("<H", t.recv_bytes(2))[0]
+
+
+def version(t: Transport) -> str:
+    t.send_fresh(Packet(CMD_VERSION))
     length = t.recv_u32()
     return t.recv_bytes(length).decode("utf-8", errors="replace")
 
 
-def platform_id(t: Transport) -> int:
-    t.send_command(Packet(CMD_PLATFORM_ID))
-    return struct.unpack("<H", t.recv_bytes(2))[0]
+def nop(t: Transport) -> None:
+    t.send_fresh(Packet(CMD_PROC_NOP))
+    t.recv_status()
