@@ -89,11 +89,10 @@ class Transport:
     def recv_status(self) -> Status:
         raw = self._recv_exact(4)
         (word,) = struct.unpack("<I", raw)
-        swapped = bitswap32(word)
         try:
-            return Status(swapped)
+            return Status(word)
         except ValueError:
-            raise PS5DebugError(f"unknown status word 0x{swapped:08x} (raw 0x{word:08x})")
+            raise PS5DebugError(f"unknown status word 0x{word:08x}")
 
     def recv_u32(self) -> int:
         (v,) = struct.unpack("<I", self._recv_exact(4))

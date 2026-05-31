@@ -17,6 +17,7 @@ def read(t: Transport, address: int, length: int) -> bytes:
 def write(t: Transport, address: int, data: bytes) -> None:
     payload = struct.pack("<QI", address, len(data)) + data
     t.transact(Packet(CMD_KERN_WRITE, payload))
+    t.recv_status()
 
 
 def read_u8(t: Transport, address: int) -> int:
