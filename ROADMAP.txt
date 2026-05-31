@@ -1,23 +1,69 @@
+PS5 Debug Ghidra Integration — Roadmap
+=======================================
+
+ARCHITECTURE
+------------
 ps5debug_client/          # pure Python, no Ghidra dependency
     __init__.py
-    transport.py          # Layer 1 - connection, bit-swap, packets
+    transport.py          # DONE - connection, reconnect-per-cmd, bit-swap, packets
+    protocol.py           # DONE - all 58 command opcodes, enums
+    config.py             # DONE - .env based config
+    models.py             # DONE - typed dataclasses for all responses
     commands/
         __init__.py
-        info.py           # CMD_FW_VERSION, CMD_BRANDING etc
-        process.py        # read, write, maps, scan etc
-        debug.py          # attach, breakpoints, registers etc
-        kernel.py         # kern_base, kern_read, kern_write
-        console.py        # notify, print, reboot etc
-    models.py             # typed dataclasses for all responses
-    protocol.py           # constants, magic values, enums
+        info.py           # DONE - VERSION, FW_VERSION, BRANDING, PLATFORM_ID, NOP
+        kernel.py         # DONE - KERN_BASE, KERN_READ, KERN_WRITE, typed helpers, chunked read
+        process.py        # PARTIAL - proc_list, proc_maps, proc_info, proc_read,
+                          #           proc_write, proc_protect, proc_alloc, proc_free,
+                          #           foreground_app
+                          # NOTE - proc_list names are empty for many system processes
+                          #        by design — sysctl ki_tdname is blank for kernel
+                          #        threads. Use proc_info per-pid for full name/path.
+        console.py        # TODO - NOTIFY, PRINT, REBOOT, INFO, END
+        debug.py          # TODO - ATTACH, DETACH, BREAKPT, WATCHPT, THREADS,
+                          #        STOPTHR, RESUMETHR, GETREGS, SETREGS,
+                          #        GETFPREGS, SETFPREGS, GETDBREGS, SETDBREGS,
+                          #        CONTINUE, THRINFO, STEP, STEP_THR, STOP
+        scan.py           # TODO - AUTH handshake + LFSR keystream,
+                          #        SCAN_START, SCAN_COUNT, SCAN_GET,
+                          #        SCAN_AOB, SCAN_AOB_MULTI
+        disasm.py         # TODO - DISASM_REGION (sentinel-terminated stream),
+                          #        EXTRACT_CODE_XREFS, FIND_XREFS_TO
+        assemble.py       # TODO - raw opcode 0xBDAA0024, Keystone assembler bridge
 
-ghidra_plugin/            # Java plugin — embeds the Python client
-    PS5DebugPlugin.java   # registers panels, menus, toolbar
+    logging.py            # TODO - debug/info/error logger with traceback support
+
+ghidra_plugin/            # Java plugin — embeds the Python client via JSON bridge
+    PS5DebugPlugin.java   # TODO - registers panels, menus, toolbar
     panels/
-        ProcessListPanel.java
-        MemoryViewPanel.java
-        BreakpointPanel.java
-        RegisterPanel.java
-        KernelPanel.java
+        ProcessListPanel.java   # TODO
+        MemoryViewPanel.java    # TODO
+        BreakpointPanel.java    # TODO
+        RegisterPanel.java      # TODO
+        KernelPanel.java        # TODO
     bridge/
-        PS5DebugBridge.java   # spawns Python client as subprocess, speaks JSON
+        PS5DebugBridge.java     # TODO - spawns Python client subprocess, JSON IPC
+
+KNOWN ISSUES / PENDING
+-----------------------
+- CMD_KERN_WRITE sends CMD_SUCCESS twice (before and after data phase).
+  Currently handled in kernel.write — second recv_status call in place.
+
+- scan.py auth handshake requires LFSR keystream implementation matching
+  auth.c — seeds are hardcoded (200, 300, 400, 500), XOR against challenge.
+  Must implement before any CMD_PROC_SCAN* commands will work.
+
+- debug.py CMD_DEBUG_ATTACH requires client to be listening on port 755
+  BEFORE sending the attach command — async interrupt channel is outbound
+  from PS5 to client. Needs a listener thread in the client.
+
+- Server closes connection after each command (one-cmd-per-connection).
+  Handled via disconnect/reconnect in transact() and send_fresh().
+
+VALIDATED WORKING ON FW 11.20
+------------------------------
+- Transport layer (connect, send, recv, reconnect-per-cmd)
+- info: branding, fw_version, platform_id, version
+- kernel: base, read_u8/16/32/64, write, read_chunked
+- process: proc_list (pids, names empty for kernel threads by design),
+           proc_maps, proc_read
