@@ -1,4 +1,4 @@
-> ⚠️ Notice: I started this project a while back, I do have plans on finishing it, but I have a lot of other projects that need to be completed, so this has been put on an **indefinite hold** until further notice.
+> ⚠️ I started this project a while back, I do have plans on finishing it, but I have a lot of other projects that need to be completed, so this has been put on an **indefinite hold** until further notice.
 
 W.I.P debugger client & transport middleware for ps5debug-ng (https://github.com/EchoStretch/ps5debug-NG)
 
